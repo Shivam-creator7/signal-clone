@@ -1,5 +1,9 @@
 import type { Session } from "@/types/auth";
-export const base = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8011";
+// Keep the refresh cookie first-party when Vercel proxies /api to Railway.
+export const base =
+  process.env.NEXT_PUBLIC_API_URL === "same-origin"
+    ? ""
+    : process.env.NEXT_PUBLIC_API_URL || "http://localhost:8011";
 let token = "",
   expires = 0,
   identity = "";
