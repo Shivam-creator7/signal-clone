@@ -11,7 +11,7 @@ The project directory started empty, without Git metadata. Reviewed all four PDF
 - [x] Desktop screens and interactions
 - [x] Integration, visual review, production build and documentation
 - [x] Public GitHub repository
-- [ ] Hosted demo and deployed smoke test
+- [x] Hosted demo and deployed smoke test
 
 ## Final evidence · 12 December 2026
 
@@ -48,7 +48,7 @@ The initial workspace contained no application. A1–A28 passed the local checks
 | A27 | 3 | Sample data | Implemented and tested | Ran the CLI twice and verified 8 users, 8 chats and 33 messages. A separate subprocess regression checks repeatability. |
 | A28 | 3 | README, stack, setup, architecture, API, schema and assumptions | Implemented and tested | Reviewed README against commands, SQL snapshot and API routes. A clean Python installation and npm ci both succeeded. |
 | A29 | 3 | Public GitHub with frontend and backend | Public repository | [Shivam-creator7/signal-clone](https://github.com/Shivam-creator7/signal-clone) contains both source directories. |
-| A30 | 3 | Working hosted demo and both links | Not implemented · deferred | The local production build ran and was tested. Hosting and final submission are pending. |
+| A30 | 3 | Working hosted demo and both links | Deployed and tested | [Vercel demo](https://signal-clone-shivam.vercel.app) and [Railway API health](https://api-production-aeb90c8b.up.railway.app/health). Two isolated Chrome sessions verified login, secure refresh cookies, reload, typing and direct and group message delivery. |
 
 Optional per pages 2–3 are attachments, reactions, quoted replies, disappearing messages, dark theme, responsive enhancements and shortcuts. Calls, stories and linked devices can be omitted. The demo explicitly discloses the absence of real encryption.
 
@@ -88,5 +88,5 @@ See [backend tests](../backend/tests), [main browser workflows](../frontend/test
 - Presence reflects connected sessions. The seed supplies last-seen times without pretending offline accounts have sockets. The local app supports text only and has no cryptographic privacy. Failed sends can be retried in the open thread. There is no cross-restart offline draft queue.
 - Dark mode is the default throughout at the user's request. At widths of 1600 px and above the layout uses the wider reference proportions. The browser manages the title and window controls. The workspace starts at the chat headers. Full screen is available from the Chats options menu.
 - The direct conversation card shows the actual peer, saved-contact status and number of groups with two active memberships. An API test checks that the count updates after a member leaves. The demo has no identity verification or message-request system, so it does not invent acceptance events. Block and report actions are outside this UI pass.
-- Visual similarity is a qualitative assessment of the specified desktop layout. Exact pixel parity has not been established. Only Windows and Chrome were exercised. No production load, real SMS, public TLS, remote volume or deployment verification is claimed.
+- Visual similarity is a qualitative assessment of the specified desktop layout. Exact pixel parity has not been established. The browser checks used Chrome on Windows. Production load and real SMS were outside the scope of the demo.
 

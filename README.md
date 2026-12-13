@@ -1,5 +1,9 @@
 # Signal Clone
 
+**[Open the live demo](https://signal-clone-shivam.vercel.app)** · [API health](https://api-production-aeb90c8b.up.railway.app/health)
+
+Sign in as Asha with `+15550000001` and code `123456`. Open a private window and sign in as Ravi with `+15550000002` and the same code to try live messaging. Use fictional data only.
+
 A Signal-inspired desktop messenger built for the Scaler full-stack assignment. Use two separate browser profiles to try a live conversation, or sign in as Asha to explore the seeded group chats.
 
 **Demo accounts only.** The six-digit code is public. Anyone with a demo number can sign in as that account. No SMS is sent. Messages are stored in plaintext in SQLite. There is no Signal Protocol, end-to-end encryption or connection to Signal's network. Use fictional data.
