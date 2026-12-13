@@ -80,16 +80,18 @@ export function Icon({ name, size = 20 }: { name: SymbolName; size?: number }) {
 export function Mark({ size = 36 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
-      <circle cx="24" cy="24" r="24" fill="#3654fb" />
+      <rect width="48" height="48" rx="12" fill="#3a76f0" />
       <path
-        fill="white"
-        d="M9 22c0-7.5 6.6-13 15-13s15 5.5 15 13-6.6 13.5-15 13.5a18 18 0 0 1-4.4-.5l-8 4 1.6-7.4A12.8 12.8 0 0 1 9 22Z"
+        fill="none"
+        stroke="white"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeDasharray="3.8 3.6"
+        d="M15.4 35.3A15 15 0 1 0 10.4 29.3"
       />
       <path
-        d="M17 22h3m4 0h7"
-        stroke="#3654fb"
-        strokeWidth="3.5"
-        strokeLinecap="round"
+        fill="white"
+        d="M24 12.5c-6.4 0-11.5 4.7-11.5 10.5 0 2.4.9 4.7 2.4 6.5l-1.4 4.8 5-1.5c1.7.7 3.5 1.1 5.5 1.1 6.4 0 11.5-4.7 11.5-10.5S30.4 12.5 24 12.5Z"
       />
     </svg>
   );
