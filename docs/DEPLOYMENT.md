@@ -2,6 +2,16 @@
 
 The [source repository](https://github.com/Shivam-creator7/signal-clone) is public. These instructions cover hosting the demo separately.
 
+## Railway and Vercel
+
+1. On Railway, use the repository root with one replica. The root Dockerfile copies only the backend application and its dependencies. Mount persistent storage at `/data` and set `DATABASE_URL=sqlite:////data/signal.db`. Set `ENVIRONMENT=production`, a private random `SECRET_KEY` of at least 32 bytes, and `FRONTEND_ORIGIN` to the exact HTTPS production origin of the Vercel app. Use no trailing slash. The Dockerfile seeds fictional accounts on first startup, then starts a single API worker on Railway's assigned port.
+2. Generate a public Railway HTTPS domain and check `/health`. Set the Railway health check to that path.
+3. On Vercel, select the Next.js framework and `frontend` root. Set `NEXT_PUBLIC_API_URL=same-origin`, `API_ORIGIN=https://YOUR-API-HOST` and `NEXT_PUBLIC_WS_URL=wss://YOUR-API-HOST/ws` before building. Replace both host placeholders with the Railway domain. Keep `NEXT_PUBLIC_DEMO_OTP=123456` consistent with the backend demo code.
+4. Verify the production domain matches `FRONTEND_ORIGIN`. The frontend proxies HTTP API calls through its own origin for session cookies. WebSockets connect directly to Railway. Use the production domain for sign-in tests because arbitrary preview origins are intentionally excluded.
+5. Connect both services to the repository's `main` branch for automatic deployments. Verify the deployed commit on each dashboard. Check login, refresh, messaging between two accounts and persistence after a backend restart.
+
+## Alternative single-host setup
+
 Use one long-running API worker, a writable persistent local volume, and one Node.js web process. Place both behind a TLS reverse proxy on a single hostname. Avoid ephemeral/serverless SQLite storage. Use a separate demo database and synthetic numbers. Anyone who knows a number can sign in using the public mock code.
 
 1. Copy the source to the host without local environment files, databases, test output, virtual environments or node_modules. Install Python 3.13 and Node 24. Run the services as a non-root user. Create a persistent directory such as `/srv/signal-data` writable by the API only.
