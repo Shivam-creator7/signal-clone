@@ -2,6 +2,16 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   devIndicators: false,
+  async headers() {
+    const revision = process.env.VERCEL_GIT_COMMIT_SHA;
+    if (!revision || !/^[0-9a-f]{40}$/.test(revision)) return [];
+    return [
+      {
+        source: "/login",
+        headers: [{ key: "X-Web-Revision", value: revision }],
+      },
+    ];
+  },
   async rewrites() {
     if (process.env.NEXT_PUBLIC_API_URL !== "same-origin") return [];
     const api = new URL(process.env.API_ORIGIN || "");

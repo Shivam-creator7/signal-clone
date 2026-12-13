@@ -12,6 +12,8 @@ The [source repository](https://github.com/Shivam-creator7/signal-clone) is publ
 
 ### Railway infrastructure changes
 
+After pushing the checked-out commit to `main`, run `python scripts/check_deployment.py --wait 240`. It compares the public login page's `X-Web-Revision` header and the healthy API's `revision` with local HEAD. A nonzero exit means at least one release could not be verified. Check the provider's deployment history for a missing trigger, skipped build or failure. A successful manual deploy alone does not test the GitHub integration.
+
 The production API uses the root Dockerfile and one replica. `.railway/railway.py` describes the existing 500 MB volume mounted at `/data`. Secrets and environment variables stay in Railway. The former `railway.json` has been retired.
 
 Application pushes and infrastructure changes are separate. A Git push does not apply the Python infrastructure file. For infrastructure edits, use the linked Railway CLI in the repository root with a dedicated Python environment.

@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 import re
 from contextlib import asynccontextmanager, suppress
 
@@ -75,4 +76,8 @@ async def unavailable(request: Request, error):
 def health():
     with SessionLocal() as db:
         db.execute(text("SELECT 1"))
-    return {"status": "ok"}
+    result = {"status": "ok"}
+    revision = os.getenv("RAILWAY_GIT_COMMIT_SHA", "")
+    if re.fullmatch(r"[0-9a-f]{40}", revision):
+        result["revision"] = revision
+    return result
