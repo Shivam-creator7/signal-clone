@@ -59,7 +59,7 @@ Commands below use PowerShell from the repository root. The fresh-install checks
 | Command or inspection | Result |
 |---|---|
 | `python -m venv tmp\verify` followed by `tmp\verify\Scripts\python.exe -m pip install -r backend\requirements.txt` and `tmp\verify\Scripts\python.exe -m pip check` | Clean install. No broken requirements. All 13 API tests available at initial setup passed there. |
-| `backend\.venv\Scripts\python.exe -m pytest backend/tests -q --tb=short -o faulthandler_timeout=30` | **20 passed** on 13 December 2026, including invitation delivery and revocation, join approvals, message expiry, scoped search, literal matching and pagination. |
+| `backend\.venv\Scripts\python.exe -m pytest backend/tests -q --tb=short -o faulthandler_timeout=30` | **21 passed** on 13 December 2026, including release identification, invitation delivery and revocation, join approvals, message expiry, scoped search, literal matching and pagination. |
 | `python -m ruff check app tests` and `python -m ruff format --check app tests` in the backend environment | All checks passed. 59 files formatted. |
 | `python -m app.seed.seed_data` twice from backend | Second run made no changes. Foreign keys on, WAL active, no foreign-key violations. |
 | SQLite DDL replay in a separate in-memory database | All ten application tables created and foreign-key check clear. |
