@@ -4,6 +4,7 @@ import { Avatar } from "../shared/Avatar";
 import { day } from "@/utils/formatDate";
 import { useState, type CSSProperties } from "react";
 import type { Conversation } from "@/types/conversation";
+import type { Message } from "@/types/message";
 import { useMessages } from "@/hooks/useMessages";
 import { useTyping } from "@/hooks/useTyping";
 import { useWorkspace } from "./AppShell";
@@ -20,6 +21,8 @@ export function ChatPane({ chat }: { chat: Conversation }) {
   const state = useMessages(chat.id, refresh);
   const { typingUsers, onInput, stop } = useTyping(chat.id);
   const [details, setDetails] = useState(false);
+  const [reply, setReply] = useState<Message>();
+  const [editing, setEditing] = useState<Message>();
   const search = useChatSearch();
   const saved = contacts.find((c) => c.id === chat.peer_id);
   const group = chat.type === "GROUP";
@@ -41,6 +44,27 @@ export function ChatPane({ chat }: { chat: Conversation }) {
         id={chat.id}
         group={group}
         state={state}
+        onReply={
+          chat.left_at
+            ? undefined
+            : (m) => {
+                setEditing(undefined);
+                setReply(m);
+              }
+        }
+        onEdit={
+          chat.left_at
+            ? undefined
+            : (m) => {
+                setReply(undefined);
+                setEditing(m);
+              }
+        }
+        onDelete={
+          chat.left_at
+            ? undefined
+            : (m, scope) => state.remove(m.id, scope)
+        }
         departure={
           chat.left_at && <Departure chat={chat} stamp={chat.left_at} />
         }
@@ -115,11 +139,32 @@ export function ChatPane({ chat }: { chat: Conversation }) {
         </div>
       )}
       <MessageComposer
+        key={editing?.id ?? "compose"}
+        reply={reply}
+        cancelReply={() => setReply(undefined)}
+        editing={editing}
+        cancelEdit={() => setEditing(undefined)}
+        saveEdit={async (messageId, content) => {
+          await state.edit(messageId, content);
+          setEditing(undefined);
+        }}
+        onEditLast={() => {
+          const lastMine = [...state.messages]
+            .reverse()
+            .find((m) => m.sender.id === me.id && !m.attachment);
+          if (lastMine) {
+            setReply(undefined);
+            setEditing(lastMine);
+          }
+        }}
         left={!!chat.left_at}
         send={
           chat.left_at
             ? () => toast("You are no longer a member of the group.")
-            : state.send
+            : (text, attachment) => {
+                void state.send(text, reply?.id, attachment);
+                setReply(undefined);
+              }
         }
         onInput={onInput}
         stop={stop}

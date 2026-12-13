@@ -20,7 +20,9 @@ Drag the divider at the right edge of Chats to resize the list from [120 px](doc
 
 Use **☰** to hide or show the tabs. Open **⋯** beside Chats for **Contacts**, **Profile**, **Settings** and **Full screen**. The gear opens Settings. Start a conversation with the compose icon beside Chats. Press Enter to send or Shift+Enter for a new line. On touch devices and narrow screens, typing also reveals **Send**. The smile button inserts emoji. The sidebar searches chats, contacts and stored messages. Click a message result to jump to its highlighted bubble. Use the magnifier in the conversation header to limit the search to that chat. The × next to its avatar or Escape returns to all chats. Scroll up for older history and the contact card. The card counts groups where both people are active. Saved contacts carry an address book icon. Contact names are self-reported.
 
-The app opens in dark mode. It uses an original mark and browser full screen. Calls, stories, voice messages and attachments are disabled and labeled **Coming soon**. Text chat does not include message requests, blocking or reporting.
+The app opens in dark mode. It uses an original mark and browser full screen. Calls, stories and voice messages are disabled and labeled **Coming soon**. Chat includes quoted replies, six quick emoji reactions, and image or file attachments. Message requests, blocking and reporting are not implemented.
+
+Hover over a message to reply, react or copy its text. Click a quote to jump to its original message. Click your reaction again to remove it. Use the composer’s plus button to attach one file up to 1 MB, optionally adding a caption. PNG, JPEG and WebP images support previews. Other files download without executing in the page. Attachments are stored in SQLite on the persistent Railway volume and require access to the conversation. Expiring messages clear their attachment data. The 1 MB limit is a demo storage constraint.
 
 ## Run locally
 

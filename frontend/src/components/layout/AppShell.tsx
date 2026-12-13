@@ -1,5 +1,11 @@
 "use client";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
 import { useConversations } from "@/hooks/useConversations";
 import { useWebSocket } from "@/hooks/useWebSocket";
@@ -33,6 +39,32 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [panel, show] = useState<Panel>(null);
   const close = () => show(null);
   const router = useRouter();
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === "k") {
+        const searchInput = document.querySelector<HTMLInputElement>(
+          '#chat-list input[type="search"]',
+        );
+        if (searchInput) {
+          e.preventDefault();
+          searchInput.focus();
+          searchInput.select();
+        }
+      } else if (key === "f" && state.selectedId) {
+        const btn = document.querySelector<HTMLButtonElement>(
+          'button[aria-label="Search messages"]',
+        );
+        if (btn) {
+          e.preventDefault();
+          btn.click();
+        }
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [state.selectedId]);
   const open: Workspace["open"] = (chat) => {
     state.open(chat);
     router.push("/chats");

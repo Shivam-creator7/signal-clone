@@ -35,8 +35,14 @@ export function MessageList({
   departure,
   state,
   children,
+  onReply,
+  onEdit,
+  onDelete,
 }: {
   children: ReactNode;
+  onReply?: (message: Message) => void;
+  onEdit?: (message: Message) => void;
+  onDelete?: (message: Message, scope: "me" | "everyone") => Promise<void>;
   id: string;
   group: boolean;
   departure?: ReactNode;
@@ -205,6 +211,9 @@ export function MessageList({
                 </div>
               )}
               <MessageBubble
+                onReply={onReply}
+                onEdit={onEdit}
+                onDelete={onDelete}
                 message={m}
                 found={m.sequence === target?.sequence}
                 mine={m.sender.id === me.id}

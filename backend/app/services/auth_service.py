@@ -40,7 +40,7 @@ def challenge(db, raw, ip, purpose):
         requests = [t for t in recent_requests.get(ip, []) if t > cutoff]
         existing = db.query(OTPVerification).filter_by(phone_number=phone)
         if (
-            len(requests) >= 12
+            len(requests) >= config.OTP_IP_LIMIT
             or existing.filter(OTPVerification.created_at > cutoff).count() >= 3
         ):
             raise HTTPException(429, "Too many requests. Wait one minute.")

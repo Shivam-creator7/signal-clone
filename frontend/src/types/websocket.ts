@@ -14,6 +14,27 @@ export type LiveEvent = (
     }
   | { event: "message.new"; data: Message }
   | {
+      event: "message.updated";
+      data: {
+        conversation_id: string;
+        message_id: string;
+        content: string;
+        edited_at: string;
+      };
+    }
+  | {
+      event: "message.deleted";
+      data: { conversation_id: string; sequence: number; message_id: string };
+    }
+  | {
+      event: "message.reactions";
+      data: {
+        conversation_id: string;
+        message_id: string;
+        reactions: Record<string, string>;
+      };
+    }
+  | {
       event: "message.status";
       data: {
         conversation_id: string;

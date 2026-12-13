@@ -22,6 +22,7 @@ export function Avatar({
   group?: boolean;
   online?: boolean;
 }) {
+  const photo = !group && color?.startsWith("data:image/");
   const [background, ink] = colors[color as keyof typeof colors] || colors.blue;
   const initials = name
     .trim()
@@ -42,7 +43,10 @@ export function Avatar({
         fontSize: size === "row" ? undefined : size * 0.45,
       }}
     >
-      {group ? (
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="avatar-photo" src={color!} alt="" />
+      ) : group ? (
         <Icon name="people" size={size === "row" ? 28 : size * 0.56} />
       ) : (
         initials || <Icon name="user" size={size === "row" ? 24 : size * 0.5} />

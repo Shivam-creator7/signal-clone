@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getMessages, sendMessage } from "@/services/conversationApi";
+import {
+  deleteMessage,
+  editMessage,
+  getMessages,
+  sendMessage,
+} from "@/services/conversationApi";
 import { reason } from "@/services/api";
 import { deliver, merge, withCounts } from "@/utils/messageHelpers";
 import type { Draft, Message, Pending, Counts } from "@/types/message";
@@ -43,8 +48,42 @@ export function useMessages(id: string, refresh: () => void) {
   useEffect(() => {
     active.current = true;
     const unsub = subscribe((e) => {
-      if (e.event === "message.expired" && e.data.conversation_id === id)
-        setMessages((old) => old.filter((m) => m.sequence !== e.data.sequence));
+      if (e.event === "message.reactions" && e.data.conversation_id === id)
+        setMessages((old) =>
+          old.map((m) =>
+            m.id === e.data.message_id
+              ? { ...m, reactions: e.data.reactions }
+              : m,
+          ),
+        );
+      if (e.event === "message.updated" && e.data.conversation_id === id)
+        setMessages((old) =>
+          old.map((m) => {
+            if (m.id === e.data.message_id)
+              return {
+                ...m,
+                content: e.data.content,
+                edited_at: e.data.edited_at,
+              };
+            if (m.reply?.id === e.data.message_id)
+              return {
+                ...m,
+                reply: { ...m.reply, content: e.data.content },
+              };
+            return m;
+          }),
+        );
+      if (
+        (e.event === "message.expired" || e.event === "message.deleted") &&
+        e.data.conversation_id === id
+      )
+        setMessages((old) =>
+          old
+            .filter((m) => m.sequence !== e.data.sequence)
+            .map((m) =>
+              m.reply?.sequence === e.data.sequence ? { ...m, reply: null } : m,
+            ),
+        );
       if (e.event === "message.new" && e.data.conversation_id === id) {
         if (incomingQueue.current) incomingQueue.current.push(e.data);
         else receive([e.data]);
@@ -157,8 +196,13 @@ export function useMessages(id: string, refresh: () => void) {
     },
     [older, more, id, receive],
   );
-  async function retry({ content, client_message_id }: Draft) {
-    const draft = { content, client_message_id };
+  async function retry({
+    content,
+    client_message_id,
+    reply_to_id,
+    attachment,
+  }: Draft) {
+    const draft = { content, client_message_id, reply_to_id, attachment };
     setPending((old) => [
       ...old.filter((p) => p.client_message_id !== client_message_id),
       draft,
@@ -177,8 +221,41 @@ export function useMessages(id: string, refresh: () => void) {
       );
     }
   }
-  const send = (content: string) =>
-    retry({ content, client_message_id: crypto.randomUUID() });
+  const send = (
+    content: string,
+    reply_to_id?: string,
+    attachment?: Draft["attachment"],
+  ) =>
+    retry({
+      content,
+      reply_to_id,
+      attachment,
+      client_message_id: crypto.randomUUID(),
+    });
+  async function edit(messageId: string, content: string) {
+    const updated = await editMessage(id, messageId, content);
+    if (active.current)
+      setMessages((old) =>
+        old.map((m) =>
+          m.id === messageId
+            ? { ...m, content: updated.content, edited_at: updated.edited_at }
+            : m.reply?.id === messageId
+              ? { ...m, reply: { ...m.reply, content: updated.content } }
+              : m,
+        ),
+      );
+    refresh();
+  }
+  async function remove(messageId: string, scope: "me" | "everyone") {
+    await deleteMessage(id, messageId, scope);
+    if (active.current)
+      setMessages((old) =>
+        old
+          .filter((m) => m.id !== messageId)
+          .map((m) => (m.reply?.id === messageId ? { ...m, reply: null } : m)),
+      );
+    refresh();
+  }
   return {
     messages,
     pending,
@@ -189,6 +266,8 @@ export function useMessages(id: string, refresh: () => void) {
     reload: () => setReload((n) => n + 1),
     send,
     retry,
+    edit,
+    remove,
     loadOlder,
   };
 }

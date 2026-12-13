@@ -1,7 +1,7 @@
 from sqlalchemy import func
 from sqlalchemy.orm import raiseload, selectinload
 
-from app.models import Message, Participant, Receipt
+from app.models import HiddenMessage, Message, Participant, Receipt
 
 
 def search_visible(db, uid, text, cid, before, limit):
@@ -15,6 +15,9 @@ def search_visible(db, uid, text, cid, before, limit):
             Participant.deleted_at.is_(None),
             Message.sequence > Participant.cleared_before_sequence,
             Message.deleted_at.is_(None),
+            ~Message.id.in_(
+                db.query(HiddenMessage.message_id).filter(HiddenMessage.user_id == uid)
+            ),
             func.instr(func.casefold(Message.content), text.casefold()) > 0,
         )
         .options(raiseload(Message.receipts))
@@ -41,12 +44,20 @@ def latest_sequence(db, cid):
     )
 
 
-def list_page(db, cid, cursor, min_sequence=0, max_sequence=None):
+def list_page(db, cid, cursor, min_sequence=0, max_sequence=None, viewer_id=None):
     query = db.query(Message).filter(
         Message.conversation_id == cid,
         Message.deleted_at.is_(None),
         Message.sequence > min_sequence,
     )
+    if viewer_id is not None:
+        query = query.filter(
+            ~Message.id.in_(
+                db.query(HiddenMessage.message_id).filter(
+                    HiddenMessage.user_id == viewer_id
+                )
+            )
+        )
     if max_sequence is not None:
         query = query.filter(Message.sequence <= max_sequence)
     if cursor.after is not None:

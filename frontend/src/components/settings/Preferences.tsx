@@ -2,7 +2,7 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMe } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/useToast";
 import { logout } from "@/services/authApi";
@@ -26,7 +26,7 @@ const sections = [
   {
     name: "Appearance",
     icon: "palette",
-    text: "Dark theme is active. Additional appearance options are coming soon.",
+    text: "Choose your preferred theme for Signal Clone.",
   },
 ];
 export function Preferences({ profile = false }: { profile?: boolean }) {
@@ -45,6 +45,21 @@ function PreferencePanel({ profile }: { profile: boolean }) {
     sections.findIndex((s) => s.name.toLowerCase() === params.get("section")),
   );
   const [confirm, ask] = useState(false);
+  const [theme, setTheme] = useState<"dark" | "light" | "system">(() => {
+    if (typeof window === "undefined") return "dark";
+    const saved = localStorage.getItem("signal_theme");
+    return saved === "light" || saved === "system" ? saved : "dark";
+  });
+  useEffect(() => {
+    localStorage.setItem("signal_theme", theme);
+    const resolved =
+      theme === "system"
+        ? window.matchMedia("(prefers-color-scheme: light)").matches
+          ? "light"
+          : "dark"
+        : theme;
+    document.documentElement.dataset.theme = resolved;
+  }, [theme]);
   const current = sections[Math.max(0, selection)];
   return (
     <div
@@ -94,7 +109,32 @@ function PreferencePanel({ profile }: { profile: boolean }) {
           <h2>{profile ? "Profile" : current.name}</h2>
         </header>
         <div className="settings-body">
-          {profile ? <ProfileSettings /> : <p>{current.text}</p>}
+          {profile ? (
+            <ProfileSettings />
+          ) : current.name === "Appearance" ? (
+            <div className="stack">
+              <p>{current.text}</p>
+              <div>
+                <strong>Theme</strong>
+                <div className="theme-options" role="radiogroup" aria-label="Theme">
+                  {(["dark", "light", "system"] as const).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      role="radio"
+                      aria-checked={theme === option}
+                      className={theme === option ? "primary" : "secondary"}
+                      onClick={() => setTheme(option)}
+                    >
+                      {option[0].toUpperCase() + option.slice(1)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <p>{current.text}</p>
+          )}
         </div>
       </section>
     </div>

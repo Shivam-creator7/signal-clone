@@ -144,6 +144,7 @@ def get_conversation_messages(db, cid, uid, cursor):
         cursor,
         min_sequence=member.cleared_before_sequence,
         max_sequence=member.left_sequence,
+        viewer_id=uid,
     )
     page = rows[: cursor.limit]
     if cursor.after is None:

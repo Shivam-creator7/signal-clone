@@ -22,6 +22,8 @@ def expire_due():
             for m in db.query(Message).filter(Message.expires_at <= stamp):
                 # Keep sequence and retry key so replay cannot resurrect the message.
                 m.content = "[expired]"
+                m.attachment = None
+                m.reactions = {}
                 m.deleted_at = stamp
                 m.expires_at = None
                 changes.append(

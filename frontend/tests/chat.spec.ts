@@ -25,6 +25,136 @@ async function send(page: Page, text: string) {
   await message(page).press("Enter");
   await expect(bubble(page, text).getByRole("img")).toBeVisible();
 }
+test("quoted replies persist and navigate to the original message", async ({
+  page,
+}) => {
+  await login(page, 1);
+  await page
+    .locator(".chat-row")
+    .filter({ has: page.locator("strong", { hasText: /^Ravi Kapoor$/ }) })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Conversation details", exact: true }),
+  ).toContainText("Ravi");
+  await expect(
+    page.getByRole("button", { name: "View profile of Ravi Kapoor" }),
+  ).toBeVisible();
+  await send(page, "Original for quote test");
+  const original = page
+    .locator(".line")
+    .filter({
+      has: page.locator(".body", { hasText: "Original for quote test" }),
+    });
+  await original.hover();
+  await original.getByRole("button", { name: "Reply to message" }).click();
+  await expect(page.locator(".reply-draft")).toContainText(
+    "Original for quote test",
+  );
+  await send(page, "Reply for quote test");
+  await expect(page.locator(".reply-draft")).toHaveCount(0);
+  await page.reload();
+  await page
+    .locator(".chat-row")
+    .filter({ has: page.locator("strong", { hasText: /^Ravi Kapoor$/ }) })
+    .click();
+  const quote = page
+    .getByRole("button", { name: "Go to quoted message" })
+    .filter({ hasText: "Original for quote test" });
+  await expect(quote).toBeVisible();
+  await quote.click();
+  await expect(page.locator(".line.found")).toContainText(
+    "Original for quote test",
+  );
+});
+test("attachments and reactions sync between users and persist", async ({
+  browser,
+}) => {
+  const a = await browser.newPage();
+  const b = await browser.newPage();
+  a.setDefaultTimeout(8000);
+  b.setDefaultTimeout(8000);
+  try {
+    await login(a, 1);
+    await login(b, 2);
+    await a
+      .locator(".chat-row")
+      .filter({ has: a.locator("strong", { hasText: /^Ravi Kapoor$/ }) })
+      .click();
+    await b
+      .locator(".chat-row")
+      .filter({ has: b.locator("strong", { hasText: /^Asha Mehta$/ }) })
+      .click();
+    await expect(
+      a.getByRole("button", { name: "View profile of Ravi Kapoor" }),
+    ).toBeVisible();
+    await expect(
+      b.getByRole("button", { name: "View profile of Asha Mehta" }),
+    ).toBeVisible();
+    await a
+      .getByLabel("Choose attachment")
+      .setInputFiles({
+        name: "test-notes.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("A shared note"),
+      });
+    await expect(a.locator(".attachment-draft")).toContainText(
+      "test-notes.txt",
+    );
+    await button(a, "Send").click();
+    const file = b.getByRole("link", { name: "↓ test-notes.txt", exact: true });
+    await expect(file).toBeVisible();
+    const download = b.waitForEvent("download");
+    await file.click();
+    expect((await download).suggestedFilename()).toBe("test-notes.txt");
+    const line = b.locator(".line").filter({ has: file });
+    await line.hover();
+    await line
+      .getByRole("button", { name: "React to message", exact: true })
+      .click();
+    await button(b, "React 👍").click();
+    await expect(
+      a.getByRole("button", { name: "Reaction 👍, 1", exact: true }),
+    ).toBeVisible();
+    await b.reload();
+    await b
+      .locator(".chat-row")
+      .filter({ has: b.locator("strong", { hasText: /^Asha Mehta$/ }) })
+      .click();
+    await expect(
+      b.getByRole("button", { name: "Reaction 👍, 1", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await button(b, "Reaction 👍, 1").click();
+    await expect(
+      a.getByRole("button", { name: "Reaction 👍, 1", exact: true }),
+    ).toHaveCount(0);
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1cAAAAASUVORK5CYII=",
+      "base64",
+    );
+    await a
+      .getByLabel("Choose attachment")
+      .setInputFiles({
+        name: "sample.png",
+        mimeType: "image/png",
+        buffer: png,
+      });
+    await button(a, "Send").click();
+    await button(b, "Preview image").click();
+    await expect(
+      b.getByRole("dialog", { name: "Image preview" }),
+    ).toBeVisible();
+    await b
+      .getByRole("dialog")
+      .getByRole("button", { name: "Close", exact: true })
+      .click();
+    await b.screenshot({
+      path: "test-results/replies-reactions-attachments.png",
+    });
+  } finally {
+    await a.close();
+    await b.close();
+  }
+});
 test("registration, profile gate, contacts, search, settings and logout", async ({
   page,
 }) => {
@@ -91,10 +221,13 @@ test("registration, profile gate, contacts, search, settings and logout", async 
   await expect(
     page.getByText(/no end-to-end encryption or connection/),
   ).toBeVisible();
-  for (const name of ["Appearance", "Notifications"]) {
-    await page.getByRole("link", { name }).click();
-    await expect(page.locator(".settings-body")).toContainText("coming soon");
-  }
+  await page.getByRole("link", { name: "Appearance" }).click();
+  await page.getByRole("radio", { name: "Light" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.getByRole("radio", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("link", { name: "Notifications" }).click();
+  await expect(page.locator(".settings-body")).toContainText("coming soon");
   await button(page, "Sign out").click();
   await page
     .locator("dialog")
@@ -341,4 +474,33 @@ test("direct and group chat across three independent browsers", async ({
   } finally {
     await Promise.all([a.close(), b.close(), c.close()]);
   }
+});
+
+test("message edit, info, and delete", async ({ page }) => {
+  await login(page, 4);
+  await row(page, "Asha Mehta").click();
+  await send(page, "Typo here");
+  const target = bubble(page, "Typo here").locator("..");
+  await target.hover();
+  await target.getByRole("button", { name: "Message actions" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(page.getByText("Edit message")).toBeVisible();
+  await message(page).fill("Fixed text");
+  await message(page).press("Enter");
+  await expect(bubble(page, "Fixed text")).toContainText("Edited");
+
+  const editedRow = bubble(page, "Fixed text").locator("..");
+  await editedRow.hover();
+  await editedRow.getByRole("button", { name: "Message actions" }).click();
+  await page.getByRole("button", { name: "Info", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Message info" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await editedRow.hover();
+  await editedRow.getByRole("button", { name: "Message actions" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Delete for everyone", exact: true })
+    .click();
+  await expect(bubble(page, "Fixed text")).toHaveCount(0);
 });

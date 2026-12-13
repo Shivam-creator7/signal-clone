@@ -16,5 +16,6 @@ DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./signal_clone.db")
 ACCESS_SECONDS = 60 * int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))
 SESSION_SECONDS = 86400 * int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7"))
 OTP = os.getenv("MOCK_OTP", "123456")
+OTP_IP_LIMIT = int(os.getenv("OTP_IP_LIMIT", "12"))
 if not OTP.isascii() or not OTP.isdigit() or len(OTP) != 6:
     raise RuntimeError("MOCK_OTP must contain six digits.")

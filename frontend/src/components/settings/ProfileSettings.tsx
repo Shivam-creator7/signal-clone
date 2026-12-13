@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Avatar, ColorPicker } from "../shared/Avatar";
 import { ErrorState } from "../shared/States";
 import { useAuth, useMe } from "@/hooks/useAuth";
@@ -17,6 +17,26 @@ export function ProfileSettings({ setup = false }: { setup?: boolean }) {
   const [about, setAbout] = useState(user.about || "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const photoRef = useRef<HTMLInputElement>(null);
+  async function choosePhoto(file?: File) {
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setError("Choose a PNG, JPEG, or WebP image.");
+      return;
+    }
+    if (file.size > 262144) {
+      setError("Profile photo must be 256 KB or smaller.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setError("");
+        setColor(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
   async function save() {
     setBusy(true);
     setError("");
@@ -46,6 +66,35 @@ export function ProfileSettings({ setup = false }: { setup?: boolean }) {
     >
       <div className="text-center">
         <Avatar name={name} color={color} size={84} />
+        <div className="flex justify-center gap-3 mt-3">
+          <input
+            hidden
+            ref={photoRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            aria-label="Upload profile photo"
+            onChange={(e) => {
+              void choosePhoto(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => photoRef.current?.click()}
+          >
+            Edit photo
+          </button>
+          {color.startsWith("data:image/") && (
+            <button
+              type="button"
+              className="link"
+              onClick={() => setColor("blue")}
+            >
+              Remove photo
+            </button>
+          )}
+        </div>
         <ColorPicker color={color} onChange={setColor} />
         <p className="muted">{user.phone_number}</p>
       </div>

@@ -46,6 +46,9 @@ def initialize():
                 "allow_add": "BOOLEAN NOT NULL DEFAULT 0",
             },
             "messages": {
+                "reactions": "JSON NOT NULL DEFAULT '{}'",
+                "attachment": "JSON",
+                "reply_to_id": "VARCHAR(36)",
                 "timer": "INTEGER NOT NULL DEFAULT 0",
                 "expires_at": "DATETIME",
             },

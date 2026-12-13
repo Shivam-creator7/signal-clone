@@ -18,6 +18,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   useEffect(() => {
+    const saved = localStorage.getItem("signal_theme");
+    const resolved =
+      saved === "light"
+        ? "light"
+        : saved === "system" &&
+            window.matchMedia("(prefers-color-scheme: light)").matches
+          ? "light"
+          : "dark";
+    document.documentElement.dataset.theme = resolved;
     let live = true;
     function signedOut() {
       setUser(null);

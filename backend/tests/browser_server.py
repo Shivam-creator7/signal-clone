@@ -12,6 +12,7 @@ if __name__ == "__main__":
             ENVIRONMENT="development",
             FRONTEND_ORIGIN="http://localhost:3011",
             MOCK_OTP="123456",
+            OTP_IP_LIMIT="100",
         )
         from app.seed.seed_data import seed
 

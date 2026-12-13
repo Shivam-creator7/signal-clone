@@ -57,3 +57,33 @@ def test_replay_read_boundary_and_delivery(people):
     with SessionLocal() as db:
         assert db.query(Message).count() == 2
         assert all(r.delivered_at <= r.read_at for r in db.query(Receipt))
+
+
+def test_message_edit_and_delete(people):
+    a, b, c, _ = people
+    cid = a.direct(b)
+    msg = a.send(cid, "Initial text")
+    m_path = f"/conversations/{cid}/messages/{msg['id']}"
+
+    b.call("PATCH", m_path, 403, content="Tamper")
+    edited = a.call("PATCH", m_path, 200, content="Updated text")
+    assert edited["content"] == "Updated text" and edited["edited_at"] is not None
+    assert (
+        b.call("GET", f"/conversations/{cid}/messages")["items"][0]["content"]
+        == "Updated text"
+    )
+
+    # Delete for me hides only for requester.
+    b.call("DELETE", m_path + "?scope=me", 204)
+    assert not b.call("GET", f"/conversations/{cid}/messages")["items"]
+    assert len(a.call("GET", f"/conversations/{cid}/messages")["items"]) == 1
+
+    # Only sender can delete for everyone.
+    b.call("DELETE", m_path + "?scope=everyone", 404)
+    msg2 = a.send(cid, "Second")
+    b.call("DELETE", f"/conversations/{cid}/messages/{msg2['id']}?scope=everyone", 403)
+    a.call("DELETE", f"/conversations/{cid}/messages/{msg2['id']}?scope=everyone", 204)
+    assert [
+        m["id"] for m in a.call("GET", f"/conversations/{cid}/messages")["items"]
+    ] == [msg["id"]]
+    c.call("PATCH", m_path, 404, content="No access")

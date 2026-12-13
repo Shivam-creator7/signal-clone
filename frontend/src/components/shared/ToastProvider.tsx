@@ -16,7 +16,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     set(text);
     timer.current = window.setTimeout(() => set(""), 3500);
   }, []);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    const stored = localStorage.getItem("theme");
+    const resolved =
+      stored === "light"
+        ? "light"
+        : stored === "system" &&
+            window.matchMedia("(prefers-color-scheme: light)").matches
+          ? "light"
+          : "dark";
+    document.documentElement.dataset.theme = resolved;
+    return () => clearTimeout(timer.current);
+  }, []);
   return (
     <ToastContext.Provider value={show}>
       {children}

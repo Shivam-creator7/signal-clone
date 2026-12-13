@@ -39,3 +39,18 @@ export const updateConversationState = (
 ) => apiRequest<Conversation>(root + "/" + id + "/state", patch(state));
 export const deleteConversation = (id: string) =>
   apiRequest<void>(root + "/" + id, { method: "DELETE" });
+export const editMessage = (id: string, messageId: string, content: string) =>
+  apiRequest<{
+    conversation_id: string;
+    message_id: string;
+    content: string;
+    edited_at: string;
+  }>(`${root}/${id}/messages/${messageId}`, patch({ content }));
+export const deleteMessage = (
+  id: string,
+  messageId: string,
+  scope: "me" | "everyone",
+) =>
+  apiRequest<void>(`${root}/${id}/messages/${messageId}?scope=${scope}`, {
+    method: "DELETE",
+  });

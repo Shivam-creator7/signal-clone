@@ -80,6 +80,17 @@ CREATE TABLE group_invitations (
 	FOREIGN KEY(inviter_id) REFERENCES users (id)
 );
 
+CREATE TABLE hidden_messages (
+    id VARCHAR(36) NOT NULL,
+    user_id VARCHAR(36) NOT NULL,
+    message_id VARCHAR(36) NOT NULL,
+    created_at DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE (user_id, message_id),
+    FOREIGN KEY(user_id) REFERENCES users (id),
+    FOREIGN KEY(message_id) REFERENCES messages (id) ON DELETE CASCADE
+);
+
 CREATE TABLE message_receipts (
 	id VARCHAR(36) NOT NULL, 
 	message_id VARCHAR(36) NOT NULL, 
@@ -94,6 +105,9 @@ CREATE TABLE message_receipts (
 );
 
 CREATE TABLE messages (
+    reply_to_id VARCHAR(36),
+    reactions JSON NOT NULL,
+    attachment JSON,
 	sequence INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, 
 	id VARCHAR(36) NOT NULL, 
 	conversation_id VARCHAR(36) NOT NULL, 

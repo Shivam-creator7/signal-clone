@@ -1,4 +1,5 @@
 from sqlalchemy import (
+    JSON,
     CheckConstraint,
     Column,
     DateTime,
@@ -31,6 +32,9 @@ class Message(Base):
     timer = Column(Integer, nullable=False, default=0)
     expires_at = Column(DateTime)
     deleted_at = Column(DateTime)
+    reply_to_id = Column(String(36))
+    reactions = Column(JSON, nullable=False, default=dict)
+    attachment = Column(JSON)
     sender = relationship("User", lazy="joined")
     receipts = relationship(
         "Receipt", back_populates="message", lazy="selectin", passive_deletes=True

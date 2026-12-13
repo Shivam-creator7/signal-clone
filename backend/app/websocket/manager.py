@@ -82,6 +82,11 @@ class ConnectionManager:
                         p = get_participant(db, data["conversation_id"], c.uid)
                         if not p or p.left_at:
                             return
+                        if (
+                            data.get("reply")
+                            and data["reply"]["sequence"] <= p.cleared_before_sequence
+                        ):
+                            data = {**data, "reply": None}
                 if expired:
                     await self.close(socket)
                     return

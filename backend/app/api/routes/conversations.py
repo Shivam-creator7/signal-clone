@@ -1,11 +1,11 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Response
 
 from app.core.dependencies import DB, Actor
 from app.schemas.common import ID, UserId
 from app.schemas.conversation import ConversationStateUpdate, Cursor
-from app.schemas.message import Delivered, NewMessage, Read
+from app.schemas.message import Delivered, EditMessage, NewMessage, Reaction, Read
 from app.services import conversation_service as service
 from app.services import message_service
 from app.websocket.manager import manager
@@ -83,6 +83,57 @@ async def delivered(conversation_id: ID, db: DB, actor: Actor, data: Delivered):
             db, conversation_id, actor, data.message_ids
         )
     )
+
+
+@router.post("/{conversation_id}/messages/{message_id}/reaction")
+async def react(
+    conversation_id: ID, message_id: ID, db: DB, actor: Actor, data: Reaction
+):
+    result = message_service.react(db, conversation_id, actor, message_id, data.emoji)
+    await manager.send_to_users(
+        [actor, *message_service.get_message_recipients(db, conversation_id, actor)],
+        "message.reactions",
+        result,
+    )
+    return result
+
+
+@router.get("/{conversation_id}/messages/{message_id}/attachment")
+def attachment(
+    conversation_id: ID, message_id: ID, db: DB, actor: Actor, response: Response
+):
+    from fastapi import HTTPException
+
+    message = message_service.visible_message(db, conversation_id, actor, message_id)
+    if not message.attachment:
+        raise HTTPException(404, "Attachment unavailable.")
+    response.headers["Cache-Control"] = "no-store"
+    return message.attachment
+
+
+@router.patch("/{conversation_id}/messages/{message_id}")
+async def edit_message(
+    conversation_id: ID, message_id: ID, db: DB, actor: Actor, data: EditMessage
+):
+    result, recipients = message_service.edit_message(
+        db, conversation_id, actor, message_id, data
+    )
+    await manager.send_to_users(recipients, "message.updated", result)
+    return result
+
+
+@router.delete("/{conversation_id}/messages/{message_id}", status_code=204)
+async def delete_message(
+    conversation_id: ID,
+    message_id: ID,
+    db: DB,
+    actor: Actor,
+    scope: Literal["me", "everyone"] = Query("me"),
+):
+    recipients, payload = message_service.delete_message(
+        db, conversation_id, actor, message_id, scope
+    )
+    await manager.send_to_users(recipients, "message.deleted", payload)
 
 
 @router.post("/{conversation_id}/read", status_code=204)
