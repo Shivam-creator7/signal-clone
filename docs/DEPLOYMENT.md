@@ -10,6 +10,26 @@ The [source repository](https://github.com/Shivam-creator7/signal-clone) is publ
 4. Verify the production domain matches `FRONTEND_ORIGIN`. The frontend proxies HTTP API calls through its own origin for session cookies. WebSockets connect directly to Railway. Use the production domain for sign-in tests because arbitrary preview origins are intentionally excluded.
 5. Connect both services to the repository's `main` branch for automatic deployments. Verify the deployed commit on each dashboard. Check login, refresh, messaging between two accounts and persistence after a backend restart.
 
+### Railway infrastructure changes
+
+The production API uses the root Dockerfile and one replica. `.railway/railway.py` describes the existing 500 MB volume mounted at `/data`. Secrets and environment variables stay in Railway. The former `railway.json` has been retired.
+
+Application pushes and infrastructure changes are separate. A Git push does not apply the Python infrastructure file. For infrastructure edits, use the linked Railway CLI in the repository root with a dedicated Python environment.
+
+```powershell
+python -m venv .railway/.venv
+.\.railway\.venv\Scripts\Activate.ps1
+python -m pip install -r .railway/requirements.txt
+$env:PYTHONPATH = "$env:VIRTUAL_ENV\Lib\site-packages"
+railway status
+railway config plan --out .railway/review.plan
+# Check the project, service, volume and mount before applying.
+railway config apply --plan .railway/review.plan
+railway config plan
+```
+
+Stop if the plan would detach the disk, replace the service, or remove variables. Confirm the API is healthy and existing conversations load after each rollout.
+
 ## Alternative single-host setup
 
 Use one long-running API worker, a writable persistent local volume, and one Node.js web process. Place both behind a TLS reverse proxy on a single hostname. Avoid ephemeral/serverless SQLite storage. Use a separate demo database and synthetic numbers. Anyone who knows a number can sign in using the public mock code.

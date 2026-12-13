@@ -16,3 +16,7 @@ playwright-report/
 test-results/
 tmp/
 /*-source.zip
+.railway/*
+!.railway/railway.py
+!.railway/requirements.txt
+.vercel/
