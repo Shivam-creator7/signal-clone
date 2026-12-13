@@ -1,0 +1,25 @@
+import type { Message } from "./message";
+export type Conversation = {
+  id: string;
+  type: "DIRECT" | "GROUP";
+  title: string;
+  left_at?: string;
+  invited?: number;
+  member_count?: number;
+  created_by_me?: boolean;
+  created_at: string;
+  peer_id?: string;
+  shared_group_count?: number;
+  avatar_url: string | null;
+  last_message: Message | null;
+  last_message_at: string | null;
+  unread_count: number;
+  marked_unread?: boolean;
+  pinned?: boolean;
+  pinned_at?: string | null;
+  muted?: boolean;
+  muted_until?: string | null;
+  archived?: boolean;
+  online: boolean | null;
+  last_seen_at: string | null;
+};
