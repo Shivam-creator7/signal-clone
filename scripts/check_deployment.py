@@ -12,7 +12,9 @@ API = "https://api-production-aeb90c8b.up.railway.app/health"
 
 
 def check(url, expected):
-    with urlopen(f"{url}?check={expected}", timeout=15) as response:
+    # Each retry must sample the current release, even if a CDN cached the last probe.
+    probe = f"{url}?check={expected}&t={time.time_ns()}"
+    with urlopen(probe, timeout=15) as response:
         if url == WEB:
             return response.headers.get("X-Web-Revision")
         health = json.load(response)
@@ -42,7 +44,7 @@ def main():
             return 0
         if time.monotonic() >= deadline:
             return 1
-        time.sleep(10)
+        time.sleep(min(10, max(0, deadline - time.monotonic())))
 
 
 if __name__ == "__main__":

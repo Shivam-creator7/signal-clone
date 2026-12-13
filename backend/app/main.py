@@ -77,6 +77,7 @@ def health():
     with SessionLocal() as db:
         db.execute(text("SELECT 1"))
     result = {"status": "ok"}
+    # The deployment check compares this public commit ID with the web release.
     revision = os.getenv("RAILWAY_GIT_COMMIT_SHA", "")
     if re.fullmatch(r"[0-9a-f]{40}", revision):
         result["revision"] = revision

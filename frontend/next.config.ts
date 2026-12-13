@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   devIndicators: false,
   async headers() {
+    // scripts/check_deployment.py reads this header without signing in.
     const revision = process.env.VERCEL_GIT_COMMIT_SHA;
     if (!revision || !/^[0-9a-f]{40}$/.test(revision)) return [];
     return [
