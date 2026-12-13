@@ -4,7 +4,7 @@ import os
 import re
 from contextlib import asynccontextmanager, suppress
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -73,7 +73,8 @@ async def unavailable(request: Request, error):
 
 
 @app.get("/health")
-def health():
+def health(response: Response):
+    response.headers["Cache-Control"] = "no-store"
     with SessionLocal() as db:
         db.execute(text("SELECT 1"))
     result = {"status": "ok"}
