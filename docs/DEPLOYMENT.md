@@ -14,6 +14,8 @@ The [source repository](https://github.com/Shivam-creator7/signal-clone) is publ
 
 After pushing the checked-out commit to `main`, run `python scripts/check_deployment.py --wait 240`. It compares the public login page's `X-Web-Revision` header and the healthy API's `revision` with local HEAD. A nonzero exit means at least one release could not be verified. Check the provider's deployment history for a missing trigger, skipped build or failure. A successful manual deploy alone does not test the GitHub integration.
 
+If Railway shows **Auto deploy unavailable**, check that the [Railway GitHub App](https://github.com/apps/railway-app) has access to this repository. In the API service's source settings, choose **Refresh GitHub Repos**, retry loading branches and confirm that automatic deployments are enabled for `main`. Verify with the next push before triggering any manual deployment.
+
 The production API uses the root Dockerfile and one replica. `.railway/railway.py` describes the existing 500 MB volume mounted at `/data`. Secrets and environment variables stay in Railway. The former `railway.json` has been retired.
 
 Application pushes and infrastructure changes are separate. A Git push does not apply the Python infrastructure file. For infrastructure edits, use the linked Railway CLI in the repository root with a dedicated Python environment.
