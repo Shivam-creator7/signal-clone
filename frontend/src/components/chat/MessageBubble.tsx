@@ -4,13 +4,26 @@ import { Avatar, colors } from "../shared/Avatar";
 import { MessageStatus } from "./MessageStatus";
 import { useMe } from "@/hooks/useAuth";
 import { useChatSearch } from "@/hooks/useChatSearch";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiRequest, post, reason } from "@/services/api";
 import { useToast } from "@/hooks/useToast";
 import { Menu } from "../shared/Menu";
 import { Dialog } from "../shared/Dialog";
 import { AttachmentView } from "./AttachmentView";
 import { Icon } from "../shared/Icon";
+
+const QUICK_REACTIONS = ["❤️", "👍", "👎", "😂", "😮", "😢"];
+
+function isJumboEmoji(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed || trimmed.length > 24) return false;
+  const stripped = trimmed.replace(/\s+/g, "");
+  if (!stripped) return false;
+  const emojiOnly = /^(\p{Extended_Pictographic}|\u200d|\ufe0f|\u20e3)+$/u;
+  if (!emojiOnly.test(stripped)) return false;
+  const count = (stripped.match(/\p{Extended_Pictographic}/gu) || []).length;
+  return count >= 1 && count <= 3;
+}
 
 export function MessageBubble({
   message: m,
@@ -39,6 +52,21 @@ export function MessageBubble({
   const [busy, setBusy] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const pressTimer = useRef<number>(0);
+  const pressStart = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => () => clearTimeout(pressTimer.current), []);
+
+  useEffect(() => {
+    if (!sheetOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setSheetOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sheetOpen]);
+
   async function react(emoji: string) {
     if (busy) return;
     setBusy(true);
@@ -53,12 +81,24 @@ export function MessageBubble({
       setBusy(false);
     }
   }
+
+  function copyText() {
+    void navigator.clipboard
+      .writeText(m.content)
+      .then(() => toast("Message copied"))
+      .catch(() => toast("Could not copy this message."));
+  }
+
   const sender = m.sender;
   const ink =
     colors[sender.avatar_url as keyof typeof colors]?.[0] || "#c6d9ff";
+  const hasReactions = !!Object.keys(m.reactions || {}).length;
+  const jumbo =
+    !m.attachment && !m.reply_to_id && isJumboEmoji(m.content);
+
   return (
     <div
-      className={`line ${found ? "found" : ""} ${mine ? "mine" : ""} ${joined ? "joined" : ""} ${end ? "end" : ""}`}
+      className={`line ${found ? "found" : ""} ${mine ? "mine" : ""} ${joined ? "joined" : ""} ${end ? "end" : ""} ${hasReactions ? "has-reactions" : ""}`}
       data-incoming={mine ? undefined : m.id}
       data-sequence={m.sequence}
     >
@@ -73,7 +113,42 @@ export function MessageBubble({
           )}
         </div>
       )}
-      <div className="bubble">
+      <div
+        className={`bubble ${jumbo ? "jumbo-emoji" : ""}`}
+        onContextMenu={(e) => {
+          if (!onReply) return;
+          e.preventDefault();
+          setSheetOpen(true);
+        }}
+        onPointerDown={(e) => {
+          if (!onReply || e.pointerType === "mouse") return;
+          pressStart.current = { x: e.clientX, y: e.clientY };
+          clearTimeout(pressTimer.current);
+          pressTimer.current = window.setTimeout(() => {
+            setSheetOpen(true);
+          }, 420);
+        }}
+        onPointerMove={(e) => {
+          if (!pressStart.current) return;
+          if (
+            Math.hypot(
+              e.clientX - pressStart.current.x,
+              e.clientY - pressStart.current.y,
+            ) > 8
+          ) {
+            clearTimeout(pressTimer.current);
+            pressStart.current = null;
+          }
+        }}
+        onPointerUp={() => {
+          clearTimeout(pressTimer.current);
+          pressStart.current = null;
+        }}
+        onPointerCancel={() => {
+          clearTimeout(pressTimer.current);
+          pressStart.current = null;
+        }}
+      >
         {m.attachment && <AttachmentView message={m} />}
         {m.reply_to_id &&
           (m.reply ? (
@@ -97,7 +172,9 @@ export function MessageBubble({
             {sender.display_name}
           </b>
         )}
-        {(!m.attachment || m.content !== m.attachment.name) && <span className="body">{m.content}</span>}
+        {(!m.attachment || m.content !== m.attachment.name) && (
+          <span className="body">{m.content}</span>
+        )}
         <span className="meta">
           {m.edited_at && <span className="edited">Edited</span>}
           <time
@@ -108,7 +185,7 @@ export function MessageBubble({
           </time>
           {mine && <MessageStatus message={m} />}
         </span>
-        {!!Object.keys(m.reactions || {}).length && (
+        {hasReactions && (
           <div className="reaction-badges">
             {Array.from(new Set(Object.values(m.reactions || {}))).map(
               (emoji) => {
@@ -134,17 +211,9 @@ export function MessageBubble({
       </div>
       {onReply && (
         <div className="message-hover-actions">
-          <button
-            className="message-reply-action"
-            aria-label="Reply to message"
-            title="Reply"
-            onClick={() => onReply(m)}
-          >
-            <Icon name="reply" size={21} />
-          </button>
-          <Menu label="React to message" icon="smile">
+          <Menu label="React to message" icon="heartPlus">
             <div className="reaction-picker">
-              {["❤️", "👍", "👎", "😂", "😮", "😢"].map((emoji) => (
+              {QUICK_REACTIONS.map((emoji) => (
                 <button
                   key={emoji}
                   disabled={busy}
@@ -156,21 +225,20 @@ export function MessageBubble({
               ))}
             </div>
           </Menu>
+          <button
+            className="icon message-reply-action"
+            aria-label="Reply to message"
+            title="Reply"
+            onClick={() => onReply(m)}
+          >
+            <Icon name="reply" size={19} />
+          </button>
           <Menu label="Message actions" icon="dots">
             <button onClick={() => onReply(m)}>Reply</button>
             {mine && onEdit && !m.attachment && (
               <button onClick={() => onEdit(m)}>Edit</button>
             )}
-            <button
-              onClick={() =>
-                void navigator.clipboard
-                  .writeText(m.content)
-                  .then(() => toast("Message copied"))
-                  .catch(() => toast("Could not copy this message."))
-              }
-            >
-              Copy text
-            </button>
+            <button onClick={copyText}>Copy text</button>
             <button onClick={() => setInfoOpen(true)}>Info</button>
             {onDelete && (
               <button
@@ -181,6 +249,93 @@ export function MessageBubble({
               </button>
             )}
           </Menu>
+        </div>
+      )}
+      {sheetOpen && onReply && (
+        <div
+          className="msg-sheet-backdrop"
+          onClick={() => setSheetOpen(false)}
+        >
+          <div className="msg-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="msg-sheet-reactions" role="group" aria-label="Quick reactions">
+              {QUICK_REACTIONS.map((emoji) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  disabled={busy}
+                  aria-label={`React ${emoji}`}
+                  onClick={() => {
+                    setSheetOpen(false);
+                    void react(emoji);
+                  }}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+            <div className="msg-sheet-menu" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setSheetOpen(false);
+                  onReply(m);
+                }}
+              >
+                <Icon name="reply" size={18} />
+                Reply
+              </button>
+              {mine && onEdit && !m.attachment && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setSheetOpen(false);
+                    onEdit(m);
+                  }}
+                >
+                  <Icon name="compose" size={18} />
+                  Edit
+                </button>
+              )}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setSheetOpen(false);
+                  copyText();
+                }}
+              >
+                <Icon name="copy" size={18} />
+                Copy
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setSheetOpen(false);
+                  setInfoOpen(true);
+                }}
+              >
+                <Icon name="info" size={18} />
+                Info
+              </button>
+              {onDelete && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="danger-text"
+                  onClick={() => {
+                    setSheetOpen(false);
+                    setDeleteOpen(true);
+                  }}
+                >
+                  <Icon name="trash" size={18} />
+                  Delete
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       )}
       {infoOpen && (

@@ -53,6 +53,9 @@ const paths = {
   archive: "M3 5h18v4H3Zm2 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9m-9 4h4",
   trash:
     "M4 6h16M9 6V4h6v2m-8 0 1 14a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7",
+  heartPlus:
+    "M19.5 12.5c1.3-1.4 2-3 2-4.7A4.8 4.8 0 0 0 16.7 3a4.9 4.9 0 0 0-4.7 3.1A4.9 4.9 0 0 0 7.3 3 4.8 4.8 0 0 0 2.5 7.8c0 4.3 3.9 7.7 9.5 12.7l1.3-1.2M18 15v6m-3-3h6",
+  copy: "M9 9h10v11H9zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1",
 };
 export type SymbolName = keyof typeof paths;
 export function Icon({ name, size = 20 }: { name: SymbolName; size?: number }) {
