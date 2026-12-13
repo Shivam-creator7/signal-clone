@@ -41,11 +41,16 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
     }, setConnected);
     socket.current = connection;
     const timer = setInterval(recover, 30000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") recover();
+    };
     window.addEventListener("focus", recover);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       connection.close();
       clearInterval(timer);
       window.removeEventListener("focus", recover);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
   const value = useMemo(

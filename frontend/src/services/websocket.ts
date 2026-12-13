@@ -53,10 +53,19 @@ export function openSocket(
       };
       socket.onclose = async (e) => {
         if (closed || ws !== socket) return;
+        clearInterval(ping);
+        clearTimeout(pong);
         change(false);
         if (e.code === 4401 || e.code === 1006)
           await refreshSession().catch(() => undefined);
-        if (ws === socket) reconnect();
+        if (ws === socket) {
+          if (e.code === 4401 && navigator.onLine) {
+            attempt = 0;
+            void connect();
+          } else {
+            reconnect();
+          }
+        }
       };
     } catch {
       reconnect();
@@ -77,8 +86,25 @@ export function openSocket(
     attempt = 0;
     void connect();
   }
+  function visible() {
+    if (document.visibilityState !== "visible" || !navigator.onLine || closed)
+      return;
+    if (!ws || ws.readyState >= WebSocket.CLOSING) {
+      clearTimeout(retry);
+      attempt = 0;
+      void connect();
+    } else if (ws.readyState === WebSocket.OPEN) {
+      const active = ws;
+      clearTimeout(pong);
+      send("presence.ping");
+      pong = window.setTimeout(() => {
+        if (ws === active) active.close();
+      }, 3000);
+    }
+  }
   window.addEventListener("offline", offline);
   window.addEventListener("online", online);
+  document.addEventListener("visibilitychange", visible);
   void connect();
   return {
     send,
@@ -86,6 +112,7 @@ export function openSocket(
       closed = true;
       window.removeEventListener("offline", offline);
       window.removeEventListener("online", online);
+      document.removeEventListener("visibilitychange", visible);
       clearTimeout(retry);
       clearInterval(ping);
       clearTimeout(pong);

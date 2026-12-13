@@ -6,11 +6,16 @@ from fastapi import HTTPException
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.core.config import DATABASE_URL
 from app.db.base import Base
 
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+engine = create_engine(
+    DATABASE_URL,
+    connect_args={"check_same_thread": False},
+    poolclass=NullPool if DATABASE_URL.startswith("sqlite") else None,
+)
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 
 

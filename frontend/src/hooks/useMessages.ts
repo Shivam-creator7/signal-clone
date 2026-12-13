@@ -12,7 +12,7 @@ import { useWebSocket } from "./useWebSocket";
 import { useMe } from "./useAuth";
 
 export function useMessages(id: string, refresh: () => void) {
-  const { subscribe, revision } = useWebSocket();
+  const { connected, subscribe, revision } = useWebSocket();
   const me = useMe();
   const [messages, setMessages] = useState<Message[]>([]);
   const [pending, setPending] = useState<Pending[]>([]);
@@ -28,6 +28,10 @@ export function useMessages(id: string, refresh: () => void) {
   // Queue live messages until the REST gap is filled so a later event cannot
   // advance the visible read boundary past a page that is still loading.
   const incomingQueue = useRef<Message[] | null>([]);
+  const pendingRef = useRef<Pending[]>([]);
+  useEffect(() => {
+    pendingRef.current = pending;
+  }, [pending]);
   const receive = useCallback(
     (batch: Message[]) => {
       const incoming = batch.map((m) => {
@@ -196,31 +200,35 @@ export function useMessages(id: string, refresh: () => void) {
     },
     [older, more, id, receive],
   );
-  async function retry({
-    content,
-    client_message_id,
-    reply_to_id,
-    attachment,
-  }: Draft) {
-    const draft = { content, client_message_id, reply_to_id, attachment };
-    setPending((old) => [
-      ...old.filter((p) => p.client_message_id !== client_message_id),
-      draft,
-    ]);
-    try {
-      const saved = await sendMessage(id, draft);
-      if (active.current) receive([saved]);
-      refresh();
-    } catch (e) {
-      setPending((old) =>
-        old.map((p) =>
-          p.client_message_id === client_message_id
-            ? { ...p, failed: reason(e) }
-            : p,
-        ),
-      );
+  const retry = useCallback(
+    async ({ content, client_message_id, reply_to_id, attachment }: Draft) => {
+      const draft = { content, client_message_id, reply_to_id, attachment };
+      setPending((old) => [
+        ...old.filter((p) => p.client_message_id !== client_message_id),
+        draft,
+      ]);
+      try {
+        const saved = await sendMessage(id, draft);
+        if (active.current) receive([saved]);
+        refresh();
+      } catch (e) {
+        setPending((old) =>
+          old.map((p) =>
+            p.client_message_id === client_message_id
+              ? { ...p, failed: reason(e) }
+              : p,
+          ),
+        );
+      }
+    },
+    [id, receive, refresh],
+  );
+  useEffect(() => {
+    if (!connected) return;
+    for (const item of pendingRef.current) {
+      if (item.failed) void retry(item);
     }
-  }
+  }, [connected, retry]);
   const send = (
     content: string,
     reply_to_id?: string,
