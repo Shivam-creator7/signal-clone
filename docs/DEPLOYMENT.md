@@ -1,0 +1,35 @@
+# Deploying a Signal Clone demo
+
+The [source repository](https://github.com/Shivam-creator7/signal-clone) is public. These instructions cover hosting the demo separately.
+
+Use one long-running API worker, a writable persistent local volume, and one Node.js web process. Place both behind a TLS reverse proxy on a single hostname. Avoid ephemeral/serverless SQLite storage. Use a separate demo database and synthetic numbers. Anyone who knows a number can sign in using the public mock code.
+
+1. Copy the source to the host without local environment files, databases, test output, virtual environments or node_modules. Install Python 3.13 and Node 24. Run the services as a non-root user. Create a persistent directory such as `/srv/signal-data` writable by the API only.
+2. Set the API environment below. Replace the example hostname and set `SECRET_KEY` in the host's secret store to a unique random value, at least 32 bytes. Generate it privately, for example with Python's `secrets.token_urlsafe(48)`. Keep it stable across restarts.
+3. In `backend/` create a virtual environment, install `requirements.txt`, then run `python -m app.seed.seed_data` against the mounted volume. Start `python -m uvicorn app.main:app --host 127.0.0.1 --port 8011 --workers 1 --no-access-log`. Configure the process supervisor to restart on failure.
+4. Set the web environment **before building**. In `frontend/` run `npm ci`, `npm run typecheck`, `npm run lint`, `npm run build`, then `npm start -- --hostname 127.0.0.1`. Rebuild when public variables change.
+5. Terminate HTTPS at the proxy. Route `/api/*`, `/ws` and `/health` to port 8011, and everything else to port 3011. Preserve the original host and Origin. Forward the WebSocket upgrade and allow an idle timeout longer than the 25-second heartbeat, for example 90 seconds. Keep query strings out of logs. Only trust forwarding headers from the proxy. Do not expose the two loopback ports publicly.
+6. Check `/health` for a 200 response, then test registration and reload over HTTPS. Verify the refresh cookie is Secure and HttpOnly, WSS connects and a second profile receives direct and group messages. Remove a member, confirm access is denied and restart the API. Confirm the same history is still present. Validate the final public URL in a signed-out browser before submission.
+
+### Backend environment
+
+```dotenv
+ENVIRONMENT=production
+FRONTEND_ORIGIN=https://chat.example.com
+DATABASE_URL=sqlite:////srv/signal-data/signal.db
+ACCESS_TOKEN_EXPIRE_MINUTES=15
+REFRESH_TOKEN_EXPIRE_DAYS=7
+MOCK_OTP=123456
+```
+
+### Web environment
+
+```dotenv
+NEXT_PUBLIC_API_URL=https://chat.example.com
+NEXT_PUBLIC_WS_URL=wss://chat.example.com/ws
+NEXT_PUBLIC_DEMO_OTP=123456
+```
+
+No private keys, database URLs or real credentials belong in public variables. The demo code is deliberately public. Back up SQLite with its backup API before schema changes. Maintain only one API process because connected sockets and live presence are held in memory. Multiple processes would split delivery across independent connection registries.
+
+For eventual submission, review `git status` and `git check-ignore` before publishing. Confirm the repository contains the two source directories and README and excludes secrets and personal data. Check both links from a separate session. Use synthetic data for the hosted demo.
